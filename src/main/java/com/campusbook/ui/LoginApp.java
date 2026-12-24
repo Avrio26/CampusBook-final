@@ -5,6 +5,9 @@ import com.campusbook.model.Student;
 import com.campusbook.model.User;
 import com.campusbook.service.ApiClient;
 import com.campusbook.service.AuthService;
+import com.campusbook.service.BookingRepository;
+import com.campusbook.service.BookingService;
+import com.campusbook.service.FacilityService;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -34,13 +37,25 @@ public class LoginApp extends Application {
         private AuthService authService;
         private LoginController loginController;
         private FacilityService facilityService;
+        private BookingRepository bookingRepository;
+        private BookingService bookingService;
 
         @Override
         public void start(Stage stage) {
                 this.primaryStage = stage;
                 ApiClient apiClient = new ApiClient(DEFAULT_API_URL);
+
                 this.authService = new AuthService(apiClient, false);
                 this.facilityService = new FacilityService(apiClient);
+
+                this.bookingRepository = new BookingRepository(
+                        apiClient,
+                        authService.isUseRemoteApi(),
+                        true
+                );
+
+                this.bookingService = new BookingService(bookingRepository);
+
                 this.loginController = new LoginController(authService);
 
                 stage.setTitle("CampusBook - Sistem Peminjaman Fasilitas Kampus");
@@ -87,7 +102,12 @@ public class LoginApp extends Application {
                 CheckBox remoteApiCheck = new CheckBox("Gunakan Backend PHP API (" + DEFAULT_API_URL + ")");
                 remoteApiCheck.setSelected(authService.isUseRemoteApi());
                 remoteApiCheck.setTextFill(Color.web("#475569"));
-                remoteApiCheck.setOnAction(e -> authService.setUseRemoteApi(remoteApiCheck.isSelected()));
+                remoteApiCheck.setOnAction(e -> {
+                    boolean useRemoteApi = remoteApiCheck.isSelected();
+
+                    authService.setUseRemoteApi(useRemoteApi);
+                    bookingRepository.setUseRemoteApi(useRemoteApi);
+                });
 
                 Label feedbackLabel = new Label();
                 feedbackLabel.setWrapText(true);
@@ -219,6 +239,57 @@ public class LoginApp extends Application {
                                 profileBox,
                                 accessBox);
 
+                // Tombol mahasiswa untuk mengajukan peminjaman.
+                if (user instanceof Student && authService.canCreateBooking(user)) {
+
+                        Button bookingButton = new Button("Ajukan Peminjaman");
+                        bookingButton.setMaxWidth(Double.MAX_VALUE);
+                        bookingButton.setPrefHeight(40);
+                        bookingButton.setStyle(
+                                        "-fx-background-color: #2563EB;" +
+                                                        "-fx-text-fill: white;" +
+                                                        "-fx-font-weight: bold;" +
+                                                        "-fx-background-radius: 8;" +
+                                                        "-fx-cursor: hand;");
+
+                        bookingButton.setOnAction(e -> {
+                                BookingView view = new BookingView(
+                                                bookingService,
+                                                facilityService,
+                                                (Student) user,
+                                                () -> showDashboardScene(user));
+
+                                primaryStage.setScene(new Scene(view, 900, 650));
+                        });
+
+                        root.getChildren().add(bookingButton);
+                }
+
+                // Tombol admin untuk membuka persetujuan peminjaman.
+                if (user instanceof Admin && authService.canApproveOrRejectBooking(user)) {
+
+                        Button approvalButton = new Button("Persetujuan Peminjaman");
+                        approvalButton.setMaxWidth(Double.MAX_VALUE);
+                        approvalButton.setPrefHeight(40);
+                        approvalButton.setStyle(
+                                        "-fx-background-color: #16A34A;" +
+                                                        "-fx-text-fill: white;" +
+                                                        "-fx-font-weight: bold;" +
+                                                        "-fx-background-radius: 8;" +
+                                                        "-fx-cursor: hand;");
+
+                        approvalButton.setOnAction(e -> {
+                                BookingApprovalView view = new BookingApprovalView(
+                                                bookingService,
+                                                (Admin) user,
+                                                () -> showDashboardScene(user));
+
+                                primaryStage.setScene(new Scene(view, 900, 650));
+                        });
+
+                        root.getChildren().add(approvalButton);
+                }
+
                 // Tombol khusus Admin untuk membuka Facility Management.
                 if (authService.canManageFacilities(user)) {
 
@@ -248,7 +319,6 @@ public class LoginApp extends Application {
 
                         root.getChildren().add(manageFacilitiesButton);
                 }
-
                 primaryStage.setScene(new Scene(root, 580, 480));
 
         }

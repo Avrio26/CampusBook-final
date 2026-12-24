@@ -3,8 +3,9 @@ package com.campusbook.model;
 /**
  * Concrete subclass of User representing a campus administrator.
  * Has privileges to approve/reject bookings and manage facilities.
+ * Realization (Final Class Diagram): {@code Admin implements ApprovalPolicy}.
  */
-public class Admin extends User {
+public class Admin extends User implements ApprovalPolicy {
     public static final String ROLE = "ADMIN";
 
     private String nip;
@@ -17,6 +18,25 @@ public class Admin extends User {
     @Override
     public String getRole() {
         return ROLE;
+    }
+
+    /**
+     * Memeriksa apakah pengajuan peminjaman memenuhi syarat persetujuan sesuai kontrak
+     * {@link ApprovalPolicy}. Peminjaman dapat disetujui jika objek tidak null,
+     * berstatus {@link BookingStatus#PENDING}, serta memiliki jadwal valid
+     * (waktu mulai lebih awal dari waktu selesai).
+     *
+     * @param booking pengajuan peminjaman yang diperiksa
+     * @return {@code true} jika memenuhi syarat persetujuan, {@code false} jika tidak
+     */
+    @Override
+    public boolean canApprove(Booking booking) {
+        return isLoggedIn()
+                && booking != null
+                && booking.getStatus() == BookingStatus.PENDING
+                && booking.getStartTime() != null
+                && booking.getEndTime() != null
+                && booking.getStartTime().isBefore(booking.getEndTime());
     }
 
     /**
