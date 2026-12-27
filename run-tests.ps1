@@ -29,6 +29,8 @@ $sources = @(
     "src/main/java/com/campusbook/service/*.java",
     "src/main/java/com/campusbook/ui/LoginController.java",
     "src/test/java/com/campusbook/auth/AuthAccessTest.java",
+    "src/test/java/com/campusbook/model/ApprovalPolicyTest.java",
+    "src/test/java/com/campusbook/booking/BookingServiceTest.java",
     "src/test/java/com/campusbook/report/ReportIntegrationTest.java"
 )
 
@@ -44,6 +46,20 @@ java -cp "build/classes;$gsonJar" com.campusbook.auth.AuthAccessTest
 
 if ($LASTEXITCODE -ne 0) {
     throw "Pengujian gagal."
+}
+
+Write-Host "`nMenjalankan pengujian ApprovalPolicy..." -ForegroundColor Cyan
+java -cp "build/classes;$gsonJar" com.campusbook.model.ApprovalPolicyTest
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Pengujian ApprovalPolicy gagal."
+}
+
+Write-Host "`nMenjalankan pengujian Booking & Approval..." -ForegroundColor Cyan
+java -cp "build/classes;$gsonJar" com.campusbook.booking.BookingServiceTest
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Pengujian Booking & Approval gagal."
 }
 
 Write-Host "`nMenjalankan pengujian riwayat, laporan, dan integrasi..." -ForegroundColor Cyan
